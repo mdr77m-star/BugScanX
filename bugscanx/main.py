@@ -11,9 +11,8 @@ MENU_OPTIONS = {
     '5': ("PORT SCANNER", "bold white"),
     '6': ("DNS RECORD", "bold green"),
     '7': ("HOST INFO", "bold blue"),
-    '8': ("HELP", "bold yellow"),
+    '8': ("CF SUBNET SCAN", "bold red"),
     '9': ("UPDATE", "bold magenta"),
-    'A': ("CLOUDFLARE SUBNET SCAN", "bold red"),
     '0': ("EXIT", "bold red"),
 }
 

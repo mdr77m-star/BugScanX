@@ -34,15 +34,10 @@ def run_7():
 
 
 def run_8():
-    from bugscanx.modules.others import help
-    help.main()
+    from bugscanx.modules.scanners import cloudflare_scan
+    cloudflare_scan.main()
 
 
 def run_9():
     from bugscanx.modules.others import update
     update.main()
-
-
-def run_A():
-    from bugscanx.modules.scanners import cloudflare_scan
-    cloudflare_scan.main()
