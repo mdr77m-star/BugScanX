@@ -335,12 +335,6 @@ def main() -> None:
     output_txt = get_input("Output TXT file", default="cf_subnets_scan.txt")
     output_json = get_input("Output JSON file", default="cf_subnets_scan.json")
 
-    scanner = CloudflareSubnetScanner(
-        subnets_file=subnets_file,
-        local_only=local_only,
-        ports=ports,
-    )
-
     def progress(done, total, subnet):
         print(f"[cyan]Progress: {done}/{total} — Scanning {subnet}[/cyan]")
 
@@ -348,6 +342,14 @@ def main() -> None:
         if record["open"]:
             print(f"[green]Responding: {record['subnet']} "
                   f"({len(record['responding_hosts'])} hosts)[/green]")
+
+    scanner = CloudflareSubnetScanner(
+        subnets_file=subnets_file,
+        local_only=local_only,
+        ports=ports,
+        progress_cb=progress,
+        result_cb=result,
+    )
 
     print(f"\n[bold blue]Starting Cloudflare subnet scan...[/bold blue]")
     print(f"Subnets file: {subnets_file}")
