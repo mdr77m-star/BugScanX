@@ -239,18 +239,18 @@ def main():
     manager = VersionManager()
     try:
         source = get_input(
-            "مصدر التحديث", input_type="choice", choices=["PyPI", "GitHub"]
+            "Update source", input_type="choice", choices=["PyPI", "GitHub"]
         )
         if source == "GitHub":
-            owner = get_input("مالك المستودع (GitHub username/org)", validators="required")
-            repo = get_input("اسم المستودع (repository name)", validators="required")
+            owner = get_input("GitHub owner (username/org)", validators="required")
+            repo = get_input("Repository name", validators="required")
             branch = get_input(
-                "الفرع", default="main", mandatory=False
+                "Branch", default="main", mandatory=False
             ) or "main"
             info = manager.check_github_updates(owner, repo)
             if not info:
                 return
-            if not get_confirm("تحديث الآن من GitHub؟"):
+            if not get_confirm("Update now from GitHub?"):
                 return
             if manager.install_from_github(owner, repo, branch):
                 manager.restart_application()

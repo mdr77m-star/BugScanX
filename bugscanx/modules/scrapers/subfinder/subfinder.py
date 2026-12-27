@@ -198,14 +198,14 @@ class SubFinder:
         sub_count = len(report["subdomains"])
         alive_count = sum(1 for v in report.get("http", {}).values() if v.get("alive"))
         html = f"""<!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<title>BugScanX — تقرير النطاقات الفرعية</title>
+<title>BugScanX — Subdomain Discovery Report</title>
 <style>
-body{{font-family:'Segoe UI',Tahoma,Geneva,sans-serif;direction:rtl;background:#0b1120;color:#e8f0fa;padding:2rem;}}
+body{{font-family:'Segoe UI',Tahoma,Geneva,sans-serif;background:#0b1120;color:#e8f0fa;padding:2rem;}}
 table{{border-collapse:collapse;width:100%;background:#121d33;margin-top:1rem;}}
-th,td{{border:1px solid #243b55;padding:0.6rem;text-align:right;}}
+th,td{{border:1px solid #243b55;padding:0.6rem;text-align:left;}}
 th{{background:#1e2d44;color:#2de2c5;}}
 tr:nth-child(even){{background:#16243a;}}
 h1{{color:#2de2c5;}}
@@ -215,12 +215,12 @@ h1{{color:#2de2c5;}}
 </style>
 </head>
 <body>
-<h1>🔍 BugScanX — تقرير الاكتشاف الفرعي</h1>
+<h1>🔍 BugScanX — Subdomain Discovery Report</h1>
 <div class="summary">
-{sub_count}: نطاقات فرعية مكتشفة | {alive_count}: نطاقات حية
+{sub_count}: subdomains discovered | {alive_count}: live hosts
 </div>
 <table>
-<thead><tr><th>النطاق الفرعي</th><th>عناوين IP</th><th>حية</th><th>البروتوكول</th><th>الحالة</th><th>العنوان</th></tr></thead>
+<thead><tr><th>Subdomain</th><th>IP Addresses</th><th>Alive</th><th>Protocol</th><th>Status</th><th>Title</th></tr></thead>
 <tbody>
 {rows}
 </tbody>
@@ -254,27 +254,27 @@ h1{{color:#2de2c5;}}
         # Active brute-forcing
         if use_brute:
             wordlist = self._load_wordlist(wordlist_path)
-            self.console.print(f"[cyan]قوة ضاربة: {len(wordlist)} مرشحاً[/cyan]")
+            self.console.print(f"[cyan]Brute-force: {len(wordlist)} candidates[/cyan]")
             brute_found = self._brute_force(domain, wordlist)
             subdomains.update(brute_found)
-            self.console.print(f"[green]تم العثور على {len(brute_found)} نطاقاً إضافياً بالقوة الضاربة[/green]")
+            self.console.print(f"[green]Found {len(brute_found)} additional subdomains via brute-force[/green]")
 
         # DNS zone transfer (AXFR)
         if use_axfr:
             axfr_found = self._check_axfr(domain)
             subdomains.update(axfr_found)
-            self.console.print(f"[green]تم العثور على {len(axfr_found)} نطاقاً عبر AXFR[/green]")
+            self.console.print(f"[green]Found {len(axfr_found)} subdomains via AXFR[/green]")
 
         # Resolve to IPs
         resolved = {}
         if use_resolve and subdomains:
-            self.console.print("[cyan]حل عناوين IP للنطاقات المكتشفة...[/cyan]")
+            self.console.print("[cyan]Resolving IP addresses for discovered subdomains...[/cyan]")
             resolved = self._resolve_subdomains(subdomains)
 
         # HTTP probing
         http_results = {}
         if use_http and subdomains:
-            self.console.print("[cyan]فحص حيوية HTTP/S للنطاقات المكتشفة...[/cyan]")
+            self.console.print("[cyan]Checking HTTP/S liveness for discovered subdomains...[/cyan]")
             http_results = self._http_probe(subdomains)
 
         self.console.update_domain_stats(domain, len(subdomains))
@@ -310,7 +310,7 @@ h1{{color:#2de2c5;}}
             use_brute=False, wordlist_path=None,
             use_axfr=False, use_http=False, use_resolve=False):
         if not domains:
-            self.console.print_error("لم يتم توفير نطاقات صالحة")
+            self.console.print_error("No valid domains provided")
             return
 
         os.makedirs(os.path.dirname(output_file) or '.', exist_ok=True)
@@ -332,7 +332,7 @@ h1{{color:#2de2c5;}}
                         result = future.result()
                         all_subdomains.update(result)
                     except Exception as e:
-                        self.console.print(f"خطأ في معالجة النطاق: {str(e)}")
+                        self.console.print(f"Error processing domain: {str(e)}")
 
         self.console.print_final_summary(output_file)
         return all_subdomains
@@ -344,44 +344,44 @@ def main():
     sources = get_sources()
     state = SubFinder._load_state(".bugscanx_state.json")
 
-    # عرض حالة استئناف إذا كانت موجودة
+    # Show resume state if available
     if state:
-        print(f"[cyan]وجدت حالة مسح سابقة للنطاق: {state.get('domain', 'غير معروف')}[/cyan]")
-        print(f"[cyan]عدد النطاقات الفرعية المحفوظة: {len(state.get('subdomains', []))}[/cyan]")
-        resume = get_input("استئناف المسح السابق؟", input_type="choice", choices=["نعم", "لا"]) == "نعم"
+        print(f"[cyan]Previous scan state found for domain: {state.get('domain', 'unknown')}[/cyan]")
+        print(f"[cyan]Saved subdomains: {len(state.get('subdomains', []))}[/cyan]")
+        resume = get_input("Resume previous scan?", input_type="choice", choices=["Yes", "No"]) == "Yes"
         if resume:
             subfinder = SubFinder()
             saved = state.get("subdomains", [])
-            output_file = get_input("اسم ملف الإخراج", default="resumed_subdomains.txt", validators="required")
+            output_file = get_input("Output filename", default="resumed_subdomains.txt", validators="required")
             subfinder.save_subdomains(set(saved), output_file,
                                       resolved=state.get("resolved", {}),
                                       http_results=state.get("http", {}))
             subfinder.export_json(state, output_file.replace(".txt", ".json") if output_file.endswith(".txt") else output_file + ".json")
             subfinder.export_html(state, output_file.replace(".txt", ".html") if output_file.endswith(".txt") else output_file + ".html")
-            print(f"[green]تم استعادة النتائج إلى: {output_file}[/green]")
+            print(f"[green]Results restored to: {output_file}[/green]")
             return
 
-    input_type = get_input("اختر وضع الإدخال", input_type="choice", choices=["يدوي", "ملف"])
-    if input_type == "يدوي":
-        domain_input = get_input("أدخل النطاق(ات)", validators="required")
+    input_type = get_input("Select input mode", input_type="choice", choices=["Manual", "File"])
+    if input_type == "Manual":
+        domain_input = get_input("Enter domain(s)", validators="required")
         domains = [d.strip() for d in domain_input.split(',') if DomainValidator.is_valid_domain(d.strip())]
         default_output = f"{domains[0]}_subdomains.txt" if domains else "subdomains.txt"
     else:
-        file_path = get_input("أدخل اسم الملف", input_type="file", validators="file")
+        file_path = get_input("Enter filename", input_type="file", validators="file")
         with open(file_path, 'r') as f:
             domains = [d.strip() for d in f if DomainValidator.is_valid_domain(d.strip())]
         default_output = f"{file_path.rsplit('.', 1)[0]}_subdomains.txt"
 
-    output_file = get_input("أدخل اسم ملف الإخراج", default=default_output, validators="required")
+    output_file = get_input("Output filename", default=default_output, validators="required")
 
-    use_brute = get_input("تفعيل القوة الضاربة (brute-force)?", input_type="choice", choices=["نعم", "لا"]) == "نعم"
+    use_brute = get_input("Enable brute-force?", input_type="choice", choices=["Yes", "No"]) == "Yes"
     wordlist_path = None
     if use_brute:
-        wordlist_path = get_input("ملف الكلمات المخصصة (اترك فارغاً للقائمة الافتراضية)", mandatory=False)
+        wordlist_path = get_input("Custom wordlist file (leave blank for default)", mandatory=False)
 
-    use_axfr = get_input("تفعيل فحص نقل المنطقة (AXFR)?", input_type="choice", choices=["نعم", "لا"]) == "نعم"
-    use_http = get_input("تفعيل فحص حيوية HTTP/S?", input_type="choice", choices=["نعم", "لا"]) == "نعم"
-    use_resolve = get_input("تفعيل حل عناوين IP للنطاقات المكتشفة?", input_type="choice", choices=["نعم", "لا"]) == "نعم"
+    use_axfr = get_input("Enable AXFR zone transfer?", input_type="choice", choices=["Yes", "No"]) == "Yes"
+    use_http = get_input("Enable HTTP/S liveness check?", input_type="choice", choices=["Yes", "No"]) == "Yes"
+    use_resolve = get_input("Enable DNS resolution for discovered subdomains?", input_type="choice", choices=["Yes", "No"]) == "Yes"
 
     print()
     subfinder = SubFinder()

@@ -102,12 +102,12 @@ class HostScanner:
                 if addr not in seen:
                     seen.add(addr)
                     unique_ips.append(addr)
-            print("[bold white]\nعناوين IP:[/bold white]")
+            print("[bold white]\nIP Addresses:[/bold white]")
             for ip in unique_ips:
                 print(f"  • {ip}")
             return unique_ips
         except socket.gaierror as e:
-            print(f"[bold red] خطأ في استضافة الاسم: {e}[/bold red]")
+            print(f"[bold red] Host resolution error: {e}[/bold red]")
             return []
 
     def get_cname_records(self):
@@ -183,23 +183,23 @@ class HostScanner:
                     techs = self._detect_technologies(headers, body)
                     if techs:
                         self.technologies = techs
-                        print(f"[bold white]التقنيات المكتشفة:[/bold white] {', '.join(sorted(techs))}")
+                        print(f"[bold white]Detected technologies:[/bold white] {', '.join(sorted(techs))}")
 
                 status_desc = http.client.responses.get(status_code, 'Unknown Status Code')
-                print(f"\n[bold yellow]الطريقة: {method}[/bold yellow] | [bold magenta]الحالة: {status_code} {status_desc}[/bold magenta]")
+                print(f"\n[bold yellow]Method: {method}[/bold yellow] | [bold magenta]Status: {status_code} {status_desc}[/bold magenta]")
 
                 if 'error' in headers:
-                    print(f"  [bold red]خطأ: {headers['error']}[/bold red]")
+                    print(f"  [bold red]Error: {headers['error']}[/bold red]")
                 else:
                     if headers:
-                        print("  [bold white]الرؤوس:[/bold white]")
+                        print("  [bold white]Headers:[/bold white]")
                         for header_name, header_value in headers.items():
                             print(f"    {header_name}: {header_value}")
 
                 if body and method == "GET":
                     title_match = re.search(r"<title[^>]*>(.*?)</title>", body, re.I | re.S)
                     if title_match:
-                        print(f"  [bold white]عنوان الصفحة:[/bold white] {title_match.group(1).strip()[:100]}")
+                        print(f"  [bold white]Page title:[/bold white] {title_match.group(1).strip()[:100]}")
 
     def get_sni_info(self):
         if self.protocol != "https":
@@ -223,21 +223,21 @@ class HostScanner:
                         'san': cert.get('subjectAltName', []),
                     }
 
-                    print(f"[bold white]إصدار SSL:[/bold white] {self.ssl_info['version']}")
-                    print(f"[bold white]حزمة التشفير:[/bold white] {self.ssl_info['cipher']}")
-                    print(f"[bold white]حجم التشفير:[/bold white] {self.ssl_info['cipher_bits']} بت")
-                    print(f"[bold white]الموضوع:[/bold white] {self.ssl_info['subject']}")
-                    print(f"[bold white]الجهة المصدرة:[/bold white] {self.ssl_info['issuer']}")
-                    print(f"[bold white]الرقم التسلسلي:[/bold white] {self.ssl_info['serial']}")
-                    print(f"[bold white]صالح من:[/bold white] {self.ssl_info['not_before']}")
-                    print(f"[bold white]صالح حتى:[/bold white] {self.ssl_info['not_after']}")
+                    print(f"[bold white]SSL Version:[/bold white] {self.ssl_info['version']}")
+                    print(f"[bold white]Cipher Suite:[/bold white] {self.ssl_info['cipher']}")
+                    print(f"[bold white]Cipher Bits:[/bold white] {self.ssl_info['cipher_bits']} bits")
+                    print(f"[bold white]Subject:[/bold white] {self.ssl_info['subject']}")
+                    print(f"[bold white]Issuer:[/bold white] {self.ssl_info['issuer']}")
+                    print(f"[bold white]Serial Number:[/bold white] {self.ssl_info['serial']}")
+                    print(f"[bold white]Valid From:[/bold white] {self.ssl_info['not_before']}")
+                    print(f"[bold white]Valid Until:[/bold white] {self.ssl_info['not_after']}")
 
                     san_list = [name for _, name in self.ssl_info['san']]
                     if san_list:
-                        print(f"[bold white]أسماء بديلة (SAN):[/bold white] {', '.join(san_list)}")
+                        print(f"[bold white]SAN Names:[/bold white] {', '.join(san_list)}")
 
         except Exception as e:
-            print(f"[bold red] خطأ في الحصول على معلومات SSL: {e}[/bold red]")
+            print(f"[bold red] Error getting SSL info: {e}[/bold red]")
 
     @staticmethod
     def _parse_cert_field(field):
@@ -270,18 +270,18 @@ class HostScanner:
 
 
 def main():
-    host = get_input("أدخل المضيف", validators="required")
-    protocol = get_input("اختر البروتوكول", input_type="choice", choices=["http", "https"])
+    host = get_input("Enter host", validators="required")
+    protocol = get_input("Select protocol", input_type="choice", choices=["http", "https"])
     available_methods = ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS", "TRACE", "PATCH"]
     method_list = get_input(
-        "اختر طرق HTTP",
+        "Select HTTP methods",
         input_type="choice",
         multiselect=True,
         choices=available_methods,
         transformer=lambda result: ', '.join(result) if isinstance(result, list) else result
     )
 
-    export = get_input("تصدير النتيجة إلى JSON؟", input_type="choice", choices=["نعم", "لا"]) == "نعم"
+    export = get_input("Export result to JSON?", input_type="choice", choices=["Yes", "No"]) == "Yes"
 
     scanner = HostScanner(host, protocol, method_list)
     scanner.scan()
@@ -290,4 +290,4 @@ def main():
         output_file = f"bugscanx_host_{host}.json"
         with open(output_file, "w", encoding="utf-8") as f:
             json.dump(scanner.to_dict(), f, ensure_ascii=False, indent=2)
-        print(f"\n[green]تم تصدير النتيجة إلى: {output_file}[/green]")
+        print(f"\n[green]Result exported to: {output_file}[/green]")

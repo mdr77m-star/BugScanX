@@ -277,18 +277,18 @@ class CloudflareSubnetScanner:
 
 
 def export_txt(results: List[dict], output_path: str) -> str:
-    lines = ["BugScanX — تقرير فحص نطاقات Cloudflare على الشبكة المحلية",
+    lines = ["BugScanX — Cloudflare Subnet Scan Report (Local Network)",
              "=" * 60,
-             f"التاريخ: {datetime.now().isoformat(timespec='seconds')}",
-             f"النطاقات المستجيبة: {sum(1 for r in results if r['open'])} / {len(results)}",
+             f"Date: {datetime.now().isoformat(timespec='seconds')}",
+             f"Responding subnets: {sum(1 for r in results if r['open'])} / {len(results)}",
              ""]
     for r in results:
         if not r["open"]:
             continue
-        lines.append(f"نطاق: {r['subnet']}")
-        lines.append(f"  المضيفات المستجيبة: {', '.join(r['responding_hosts'])}")
+        lines.append(f"Subnet: {r['subnet']}")
+        lines.append(f"  Responding hosts: {', '.join(r['responding_hosts'])}")
         for port, hosts in r["responding_ports"].items():
-            lines.append(f"  المنفذ {port}: {', '.join(hosts)}")
+            lines.append(f"  Port {port}: {', '.join(hosts)}")
         lines.append("-" * 40)
     with open(output_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(lines))
@@ -308,21 +308,21 @@ def main() -> None:
     from rich import print
 
     subnets_file = get_input(
-        "ملف نطاقات Cloudflare", default=DEFAULT_SUBNETS_FILE, mandatory=False
+        "Cloudflare subnets file", default=DEFAULT_SUBNETS_FILE, mandatory=False
     ) or DEFAULT_SUBNETS_FILE
     local_only = get_input(
-        "فحص النطاقات على الشبكة المحلية فقط؟", input_type="choice",
-        choices=["نعم", "لا"]
-    ) == "نعم"
+        "Scan local network only?", input_type="choice",
+        choices=["Yes", "No"]
+    ) == "Yes"
     ports_input = get_input(
-        "المنافذ (فاصلة بين كل منفذ)", default="80,443,8080,8443"
+        "Ports (comma-separated)", default="80,443,8080,8443"
     )
     try:
         ports = [int(p.strip()) for p in ports_input.split(",") if p.strip()]
     except ValueError:
         ports = COMMON_PORTS
-    output_txt = get_input("ملف الإخراج TXT", default="cf_subnets_scan.txt")
-    output_json = get_input("ملف الإخراج JSON", default="cf_subnets_scan.json")
+    output_txt = get_input("Output TXT file", default="cf_subnets_scan.txt")
+    output_json = get_input("Output JSON file", default="cf_subnets_scan.json")
 
     scanner = CloudflareSubnetScanner(
         subnets_file=subnets_file,
@@ -331,19 +331,19 @@ def main() -> None:
     )
 
     def progress(done, total, subnet):
-        print(f"[cyan]التقدم: {done}/{total} — جارٍ فحص {subnet}[/cyan]")
+        print(f"[cyan]Progress: {done}/{total} — Scanning {subnet}[/cyan]")
 
     def result(record):
         if record["open"]:
-            print(f"[green]مستجيب: {record['subnet']} "
-                  f"({len(record['responding_hosts'])} مضيف)[/green]")
+            print(f"[green]Responding: {record['subnet']} "
+                  f"({len(record['responding_hosts'])} hosts)[/green]")
 
     results = scanner.run()
     export_txt(results, output_txt)
     export_json(results, output_json)
-    print(f"\n[bold green]اكتمل الفحص.[/bold green]")
-    print(f"نطاقات مستجيبة: {sum(1 for r in results if r['open'])} / {len(results)}")
-    print(f"ملفات الإخراج: {output_txt} ، {output_json}")
+    print(f"\n[bold green]Scan complete.[/bold green]")
+    print(f"Responding subnets: {sum(1 for r in results if r['open'])} / {len(results)}")
+    print(f"Output files: {output_txt}, {output_json}")
 
 
 if __name__ == "__main__":

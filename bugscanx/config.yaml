@@ -1,7 +1,7 @@
-# BugScanX — إعدادات المسح الأمني
+# BugScanX — Security scan settings
 version: 1.0.0
 
-# مصادر الاكتشاف السلبي المفعّلة
+# Enabled passive discovery sources
 passive_sources:
   - crtsh
   - hackertarget
@@ -13,13 +13,13 @@ passive_sources:
   - dnsdumpster
   - c99
 
-# الخيارات الافتراضية
+# Default options
 default_brute_force: true
 default_axfr: true
 default_http_probe: true
 default_dns_resolve: true
 
-# حدود المسح
+# Scan limits
 max_threads_subfinder: 6
 max_threads_http_probe: 20
 max_threads_dns_resolve: 30
@@ -28,13 +28,13 @@ http_timeout_seconds: 8
 dns_timeout_seconds: 4
 tls_timeout_seconds: 4
 
-# تصدير النتائج
+# Export results
 export_json: true
 export_html: true
 export_txt: true
 
-# ملف حالة الاستئناف
+# Resume state file
 state_file: .bugscanx_state.json
 
-# كلمات القوة الضاربة (يمكن تجاوزها بملف خارجي)
+# Wordlist for brute-force (can be overridden with external file)
 wordlist_file: null

@@ -70,42 +70,42 @@ def scan_port(ip, port, timeout=2, grab=False):
 
 
 def main():    
-    target = get_input("أدخل الهدف", validators="required")
+    target = get_input("Enter target", validators="required")
     try:
         ip = socket.gethostbyname(target)
     except socket.gaierror:
         console.print(
-            "\n[bold red]فشل في استضافة الاسم",
-            "\n[bold red] يرجى التحقق من الهدف والمحاولة مرة أخرى.",
+            "\n[bold red]Failed to resolve hostname",
+            "\n[bold red] Please check your target and try again.",
         )
         return
 
     scan_type = get_input(
-        "اختر نوع المسح",
+        "Select scan type",
         input_type="choice",
-        choices=["منافذ شائعة", "جميع المنافذ (1-65535)", "نطاق مخصص"]
+        choices=["Common ports", "All ports (1-65535)", "Custom range"]
     )
-    if scan_type == "منافذ شائعة":
+    if scan_type == "Common ports":
         ports = COMMON_PORTS
-    elif scan_type == "جميع المنافذ (1-65535)":
+    elif scan_type == "All ports (1-65535)":
         ports = range(1, 65536)
     else:
-        custom = get_input("أدخل نطاق المنافذ (مثال: 1-1000)", validators="required")
+        custom = get_input("Enter port range (e.g. 1-1000)", validators="required")
         try:
             start, end = custom.split("-")
             ports = range(int(start.strip()), int(end.strip()) + 1)
         except Exception:
-            console.print("[bold red]نطاق منافذ غير صالح[/bold red]")
+            console.print("[bold red]Invalid port range[/bold red]")
             return
 
-    grab = get_input("استخراج شعارات الخدمات (banner grabbing)?", input_type="choice", choices=["نعم", "لا"]) == "نعم"
+    grab = get_input("Enable banner grabbing?", input_type="choice", choices=["Yes", "No"]) == "Yes"
 
     console.print(
-        f"\n[bold green] معلومات الهدف:[/]\n"
-        f" • المضيف: {target}\n"
-        f" • العنوان: {ip}\n"
+        f"\n[bold green] Target info:[/]\n"
+        f" • Host: {target}\n"
+        f" • IP: {ip}\n"
     )
-    console.print(f"[bold blue]بدء المسح...[/]\n")
+    console.print(f"[bold blue]Starting scan...[/]\n")
 
     open_ports = []
     with Progress(
@@ -116,8 +116,8 @@ def main():
         console=console,
         transient=True,
     ) as progress:
-        task = progress.add_task(" مسح المنافذ", total=len(ports))
-        with ThreadPoolExecutor(max_workers=200 if scan_type != "جميع المنافذ (1-65535)" else 300) as executor:
+        task = progress.add_task("Scanning ports", total=len(ports))
+        with ThreadPoolExecutor(max_workers=200 if scan_type != "All ports (1-65535)" else 300) as executor:
             futures = [executor.submit(scan_port, ip, port, 1, grab) for port in ports]
             for future in as_completed(futures):
                 result = future.result()
@@ -127,13 +127,13 @@ def main():
                     banner = result["banner"]
                     banner_str = f" | {banner}" if banner else ""
                     progress.console.print(
-                        f" [green]✓[/] منفذ {result['port']} مفتوح ({svc}){banner_str}"
+                        f" [green]✓[/] Port {result['port']} open ({svc}){banner_str}"
                     )
                 progress.advance(task)
 
     if not open_ports:
-        console.print("\n[yellow]لم يتم العثور على منافذ مفتوحة.[/]\n")
+        console.print("\n[yellow]No open ports found.[/]\n")
     else:
-        console.print(f"\n[bold green]تم العثور على {len(open_ports)} منفذًا مفتوحًا.[/bold green]")
+        console.print(f"\n[bold green]Found {len(open_ports)} open port(s).[/bold green]")
         for p in sorted(open_ports, key=lambda x: x["port"]):
-            console.print(f"  • منفذ {p['port']} — {p['service']}{' — ' + p['banner'] if p['banner'] else ''}")
+            console.print(f"  • Port {p['port']} — {p['service']}{' — ' + p['banner'] if p['banner'] else ''}")
