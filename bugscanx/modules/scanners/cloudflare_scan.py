@@ -60,8 +60,11 @@ def load_subnets(path: str = DEFAULT_SUBNETS_FILE) -> List[ipaddress.IPv4Network
     if not os.path.isfile(path):
         _audit(f"subnets file not found: {path}")
         return networks
+    print(f"[cyan]Loading subnets from {path}...[/cyan]")
+    line_count = 0
     with open(path, "r", encoding="utf-8") as fh:
         for raw in fh:
+            line_count += 1
             line = raw.strip()
             if not line or line.startswith("#"):
                 continue
@@ -72,6 +75,9 @@ def load_subnets(path: str = DEFAULT_SUBNETS_FILE) -> List[ipaddress.IPv4Network
             except ValueError:
                 _audit(f"skip invalid cidr: {line}")
                 continue
+            if line_count % 1000 == 0:
+                print(f"[cyan]Loaded {len(networks)} subnets ({line_count} lines read)...[/cyan]")
+    print(f"[cyan]Loaded {len(networks)} subnets total.[/cyan]")
     _audit(f"loaded_subnets count={len(networks)}")
     return networks
 
@@ -342,7 +348,9 @@ def main() -> None:
     print(f"Subnets file: {subnets_file}")
     print(f"Local network only: {local_only}")
     print(f"Ports: {ports}")
-    print(f"Total subnets to scan: {len(load_subnets(subnets_file))}")
+    print(f"[cyan]Reading subnet file...[/cyan]")
+    total_subnets = len(load_subnets(subnets_file))
+    print(f"Total subnets to scan: {total_subnets}")
     print()
 
     try:
