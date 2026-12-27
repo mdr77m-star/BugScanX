@@ -1,0 +1,40 @@
+# BugScanX — إعدادات المسح الأمني
+version: 1.0.0
+
+# مصادر الاكتشاف السلبي المفعّلة
+passive_sources:
+  - crtsh
+  - hackertarget
+  - rapidDNS
+  - anubisDB
+  - alienvault
+  - certspotter
+  - virustotal
+  - dnsdumpster
+  - c99
+
+# الخيارات الافتراضية
+default_brute_force: true
+default_axfr: true
+default_http_probe: true
+default_dns_resolve: true
+
+# حدود المسح
+max_threads_subfinder: 6
+max_threads_http_probe: 20
+max_threads_dns_resolve: 30
+max_threads_port_scan: 200
+http_timeout_seconds: 8
+dns_timeout_seconds: 4
+tls_timeout_seconds: 4
+
+# تصدير النتائج
+export_json: true
+export_html: true
+export_txt: true
+
+# ملف حالة الاستئناف
+state_file: .bugscanx_state.json
+
+# كلمات القوة الضاربة (يمكن تجاوزها بملف خارجي)
+wordlist_file: null

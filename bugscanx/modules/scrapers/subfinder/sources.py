@@ -1,4 +1,5 @@
 import datetime
+import re
 from abc import ABC, abstractmethod
 from bs4 import BeautifulSoup
 from .utils import RequestHandler
@@ -97,15 +98,74 @@ class CertSpotterSource(SubdomainSource):
         return subdomains
 
 
+class VirusTotalSource(SubdomainSource):
+    def __init__(self):
+        super().__init__("VirusTotal")
+
+    def fetch(self, domain):
+        subdomains = set()
+        response = self.get(f"https://www.virustotal.com/vtapi/v2/domain/{domain}/subdomains")
+        if response:
+            try:
+                for item in response.json().get("subdomains", []):
+                    subdomains.add(f"{item}.{domain}")
+            except ValueError:
+                pass
+        return subdomains
+
+
+class DnsDumpsterSource(SubdomainSource):
+    def __init__(self):
+        super().__init__("DNSDumpster")
+
+    def fetch(self, domain):
+        subdomains = set()
+        # DNSDumpster requires a CSRF token from the homepage first
+        home = self.get("https://dnsdumpster.com/")
+        if not home:
+            return subdomains
+        try:
+            from bs4 import BeautifulSoup
+            soup = BeautifulSoup(home.text, 'html.parser')
+            csrf = soup.find('input', {'name': 'csrfmiddlewaretoken'})
+            token = csrf.get('value') if csrf else ''
+        except Exception:
+            token = ''
+
+        session = self.session
+        try:
+            response = session.post(
+                "https://dnsdumpster.com/",
+                data={
+                    'csrfmiddlewaretoken': token,
+                    'targetip': domain,
+                },
+                headers={
+                    'Referer': 'https://dnsdumpster.com/',
+                    'User-Agent': self._get_headers()['user-agent'],
+                },
+                timeout=15,
+            )
+            if response:
+                soup = BeautifulSoup(response.text, 'html.parser')
+                for td in soup.find_all('td'):
+                    text = td.get_text(strip=True)
+                    if text.endswith(f".{domain}") and '.' in text:
+                        subdomains.add(text)
+        except Exception:
+            pass
+        return subdomains
+
+
 class C99Source(SubdomainSource):
     def __init__(self):
         super().__init__("C99")
 
     def fetch(self, domain):
         subdomains = set()
-        dates = [(datetime.datetime.now() - datetime.timedelta(days=i)).strftime('%Y-%m-%d') 
-                for i in range(7)]
-        
+        dates = [(datetime.datetime.now() - datetime.timedelta(days=i)).strftime('%Y-%m-%d')
+                 for i in range(7)]
+
         for date in dates:
             url = f"https://subdomainfinder.c99.nl/scans/{date}/{domain}"
             response = self.get(url)
@@ -128,5 +188,37 @@ def get_sources():
         AnubisDbSource(),
         AlienVaultSource(),
         CertSpotterSource(),
-        # C99Source() 
+        VirusTotalSource(),
+        DnsDumpsterSource(),
+        C99Source(),
     ]
+
+
+# Subdomain wordlist for active brute-forcing
+SUBDOMAIN_WORDLIST = [
+    "www", "mail", "ftp", "api", "dev", "test", "staging", "prod", "beta",
+    "admin", "app", "mobile", "m", "web", "shop", "store", "blog", "news",
+    "vpn", "remote", "access", "portal", "dashboard", "panel", "cpanel",
+    "webmail", "ns1", "ns2", "dns", "mx", "smtp", "imap", "pop", "autodiscover",
+    "git", "svn", "jenkins", "ci", "cd", "build", "deploy", "repo",
+    "monitor", "stats", "analytics", "status", "health", "uptime",
+    "cdn", "static", "assets", "img", "images", "media", "files", "download",
+    "upload", "storage", "backup", "old", "legacy", "archive", "internal",
+    "intranet", "corp", "corporate", "private", "console", "control",
+    "server", "host", "cloud", "region", "us", "eu", "uk", "de", "fr",
+    "api-v1", "api-v2", "api-dev", "api-staging", "api-prod",
+    "app-dev", "app-staging", "app-prod", "dev1", "dev2", "stage",
+    "preprod", "uat", "qa", "demo", "sandbox", "lab", "labs",
+    "edge", "origin", "gateway", "proxy", "secure", "ssl", "tls",
+    "waf", "lb", "loadbalancer", "elasticsearch", "kibana", "grafana",
+    "prometheus", "rabbitmq", "redis", "mysql", "postgres", "mongodb",
+    "elasticsearch", "logstash", "filebeat", "metricbeat", "journal",
+    "vpn1", "vpn2", "ssh", "telnet", "adminer", "phpmyadmin",
+    "wp", "wordpress", "joomla", "drupal", "magento", "shopify",
+    "api-gateway", "graphql", "ws", "wss", "socket", "rtmp",
+    "dashboard-dev", "dashboard-staging", "dashboard-prod",
+    "portal-dev", "portal-staging", "portal-prod",
+    "test1", "test2", "dev-test", "stage-test", "uat-test",
+    "new", "next", "v2", "v3", "v1", "old", "backup", "bak",
+    "tmp", "temp", "staging2", "dev3", "test3",
+]

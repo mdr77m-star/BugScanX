@@ -13,6 +13,7 @@ MENU_OPTIONS = {
     '7': ("HOST INFO", "bold blue"),
     '8': ("HELP", "bold yellow"),
     '9': ("UPDATE", "bold magenta"),
+    'A': ("CLOUDFLARE SUBNET SCAN", "bold red"),
     '0': ("EXIT", "bold red"),
 }
 
