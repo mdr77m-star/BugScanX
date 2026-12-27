@@ -29,6 +29,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Set, Tuple
 
+from rich import print as rprint
+
 DEFAULT_SUBNETS_FILE = str(
     Path(__file__).resolve().parent.parent.parent / "data" / "cf_subnets.txt"
 )
@@ -60,7 +62,7 @@ def load_subnets(path: str = DEFAULT_SUBNETS_FILE) -> List[ipaddress.IPv4Network
     if not os.path.isfile(path):
         _audit(f"subnets file not found: {path}")
         return networks
-    print(f"[cyan]Loading subnets from {path}...[/cyan]")
+    rprint(f"[cyan]Loading subnets from {path}...[/cyan]")
     line_count = 0
     with open(path, "r", encoding="utf-8") as fh:
         for raw in fh:
@@ -76,8 +78,8 @@ def load_subnets(path: str = DEFAULT_SUBNETS_FILE) -> List[ipaddress.IPv4Network
                 _audit(f"skip invalid cidr: {line}")
                 continue
             if line_count % 1000 == 0:
-                print(f"[cyan]Loaded {len(networks)} subnets ({line_count} lines read)...[/cyan]")
-    print(f"[cyan]Loaded {len(networks)} subnets total.[/cyan]")
+                rprint(f"[cyan]Loaded {len(networks)} subnets ({line_count} lines read)...[/cyan]")
+    rprint(f"[cyan]Loaded {len(networks)} subnets total.[/cyan]")
     _audit(f"loaded_subnets count={len(networks)}")
     return networks
 
@@ -252,8 +254,11 @@ class CloudflareSubnetScanner:
         self._emit_result(record)
         return record
 
-    def run(self) -> List[dict]:
-        subnets = load_subnets(self.subnets_file)
+    def run(self, preloaded_subnets: Optional[List[ipaddress.IPv4Network]] = None) -> List[dict]:
+        if preloaded_subnets is not None:
+            subnets = preloaded_subnets
+        else:
+            subnets = load_subnets(self.subnets_file)
         if not subnets:
             _audit("run aborted: no subnets loaded")
             return []
@@ -349,12 +354,13 @@ def main() -> None:
     print(f"Local network only: {local_only}")
     print(f"Ports: {ports}")
     print(f"[cyan]Reading subnet file...[/cyan]")
-    total_subnets = len(load_subnets(subnets_file))
+    loaded_subnets = load_subnets(subnets_file)
+    total_subnets = len(loaded_subnets)
     print(f"Total subnets to scan: {total_subnets}")
     print()
 
     try:
-        results = scanner.run()
+        results = scanner.run(preloaded_subnets=loaded_subnets)
     except KeyboardInterrupt:
         print(f"\n[yellow]Scan interrupted by user.[/yellow]")
         results = scanner.results
