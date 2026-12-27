@@ -51,5 +51,8 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages.find = {}
 
+[tool.setuptools.package-data]
+bugscanx = ["data/cf_subnets.txt"]
+
 [tool.setuptools.dynamic]
 version = { file = "VERSION" }

@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Set, Tuple
 
 DEFAULT_SUBNETS_FILE = str(
-    Path(__file__).resolve().parent.parent / "data" / "cf_subnets.txt"
+    Path(__file__).resolve().parent.parent.parent / "data" / "cf_subnets.txt"
 )
 
 COMMON_PORTS = [80, 443, 8080, 8443]

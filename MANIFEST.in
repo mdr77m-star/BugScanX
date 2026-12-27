@@ -1,0 +1,4 @@
+include README.md
+include LICENSE
+include bugscanx/data/cf_subnets.txt
+graft bugscanx/data
