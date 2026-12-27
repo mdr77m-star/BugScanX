@@ -338,7 +338,22 @@ def main() -> None:
             print(f"[green]Responding: {record['subnet']} "
                   f"({len(record['responding_hosts'])} hosts)[/green]")
 
-    results = scanner.run()
+    print(f"\n[bold blue]Starting Cloudflare subnet scan...[/bold blue]")
+    print(f"Subnets file: {subnets_file}")
+    print(f"Local network only: {local_only}")
+    print(f"Ports: {ports}")
+    print(f"Total subnets to scan: {len(load_subnets(subnets_file))}")
+    print()
+
+    try:
+        results = scanner.run()
+    except KeyboardInterrupt:
+        print(f"\n[yellow]Scan interrupted by user.[/yellow]")
+        results = scanner.results
+    except Exception as exc:
+        print(f"\n[bold red]Scan error: {exc}[/bold red]")
+        results = scanner.results
+
     export_txt(results, output_txt)
     export_json(results, output_json)
     print(f"\n[bold green]Scan complete.[/bold green]")
